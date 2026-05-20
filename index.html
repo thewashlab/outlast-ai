@@ -1018,7 +1018,7 @@
         <div class="profile-stat-key">Priority</div>
       </div>
       <div>
-        <div class="profile-stat-val">MAY 30</div>
+        <div class="profile-stat-val">MAY 29</div>
         <div class="profile-stat-key">Race Day</div>
       </div>
     </div>
@@ -1211,7 +1211,7 @@
       <div class="info-text">
         OUTLAST.AI v3 — Research-backed hybrid training intelligence for Anthony.<br>
         Built around concurrent training science, Hyrox specificity research, and elite taper protocols.<br><br>
-        Primary race: HYROX NYC May 30, 2026<br>
+        Primary race: HYROX NYC May 29, 2026<br>
         Secondary: Half Marathon June 7, 2026
       </div>
     </div>
@@ -1259,7 +1259,7 @@ const STORAGE = {
 // COUNTDOWN
 // ============================================
 function updateCountdown() {
-  const race = new Date('2026-05-30T08:00:00');
+  const race = new Date('2026-05-29T08:00:00');
   const now = new Date();
   const diff = race - now;
   if (diff <= 0) {
@@ -1420,7 +1420,14 @@ async function generatePlan() {
   const equipment = getSelected('equipmentTags');
   const goals = getSelected('goalTags');
 
-  const systemPrompt = `You are an elite hybrid athletics coach with deep expertise in Hyrox preparation, concurrent training periodization, and applied sports science. You build PM training sessions for Anthony, a highly conditioned hybrid athlete preparing for Hyrox NYC (May 30, 2026) and a half marathon June 7, 2026.
+  const systemPrompt = `You are an elite hybrid athletics coach with deep expertise in Hyrox preparation, concurrent training periodization, and applied sports science. You build PM training sessions for Anthony, a highly conditioned hybrid athlete preparing for Hyrox NYC (May 29, 2026) and a half marathon June 7, 2026.
+
+INTENSITY MANDATE (NON-NEGOTIABLE):
+Anthony is an ADVANCED athlete — VO2 max 54-55, sub-60 Hyrox target, 4:00-4:15/km race pace. He has zero use for beginner/easy/filler work. Every PM session must be a hard, intentional stimulus:
+- Default to HIGH INTENSITY: threshold, VO2max intervals, heavy compound lifts at 80-92% 1RM, race-pace simulations, sub-threshold tempos, high-density Hyrox station blocks.
+- The only acceptable "easy" days are (a) true taper inside 10 days of race, (b) deload week explicitly set in context, or (c) athlete reports <5hr sleep or "depleted" energy. Otherwise, NO Z2-only sessions, NO low-RPE filler, NO sub-RPE-8 lifts.
+- "Recovery" means sauna + mobility AFTER the hard work — never the workout itself.
+- If the AM WOD already crushed a system, choose a HARD complementary stimulus (e.g. AM legs → PM hard upper push + Hyrox burpee/wall ball density), not a deload.
 
 ATHLETE PROFILE — ANTHONY:
 - VO2 Max: 54-55 (advanced bracket)
@@ -1440,7 +1447,7 @@ RESEARCH-BACKED PRINCIPLES:
 3. Hyrox Specificity (2025 study): Running is #1 predictor — don't sacrifice running for stations.
 4. Taper (RMR 2026): 7-10 days out, no new fitness can be built. Reduce volume 40-60%, maintain intensity. Avoid eccentric loading final 7 days.
 5. PPL/UL: Never repeat AM muscle group. Track all lifts to ensure coverage.
-6. Run Structure: Sun=intervals, Mon=Z2, Wed=tempo, Thu=Z2 bike, Fri/Sat=Hyrox sim.
+6. Run Structure (DEFAULT, NOT RIGID): Sun=intervals, Mon=Z2, Wed=tempo, Thu=Z2 bike, Fri/Sat=Hyrox sim. If athlete reports already completing today's default session (see "ALREADY DONE" in user context), SHIFT — pull the next quality session forward (e.g. tempo already done → today becomes VO2max intervals or hard Hyrox sim). Never repeat a session the athlete just did.
 7. Station Rotation: Don't hit same station 3 days in row. Always hit burpees AND wall balls multiple times/week.
 8. Sleep/Energy: <6hrs sleep or low energy = reduce volume 25%. 8+hrs and high = push 10-15%.
 9. Sauna: 15-20min @ 175-195°F post-workout = elevated GH, increased plasma volume.
@@ -1493,6 +1500,11 @@ Be RUTHLESSLY specific. Real weights, paces, rest periods. Treat Anthony as the 
       type: "text",
       text: `Build my PM program for every day in the screenshots.
 
+CALENDAR ANCHOR:
+Today is ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}.
+Race day: HYROX NYC, Friday May 29, 2026 (${document.getElementById('cd-days')?.textContent || '?'} days out).
+When you label each day in the JSON ("Day Name + Date"), use the ACTUAL calendar starting from today — do not invent dates.
+
 CONTEXT:
 Energy: ${energy} | Sleep: ${sleep} | Phase: ${weekType}
 Last lift: ${lastLift} | PM time: ${pmTime}min | Days to Hyrox: ${daysToRace}
@@ -1500,7 +1512,9 @@ Equipment: ${equipment.join(', ')}
 Priorities: ${goals.join(', ')}
 Notes: ${notes || 'None'}
 
-Analyze each WOD carefully. Build optimal complementary PM sessions. Be ruthlessly specific. Return ONLY the JSON.`
+If "Notes" mentions an ALREADY DONE session for today (e.g. "did tempo last night"), DO NOT prescribe that stimulus again — pull the next quality session forward.
+
+Analyze each WOD carefully. Build optimal complementary PM sessions. INTENSE ONLY — no easy/Z2/filler unless explicitly justified by taper, deload, or depleted state. Be ruthlessly specific. Return ONLY the JSON.`
     },
     ...uploadedBase64.map(f => ({
       type: "image",
