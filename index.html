@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Outlast.AI">
@@ -1014,8 +1017,8 @@
         <div class="profile-stat-key">Split</div>
       </div>
       <div>
-        <div class="profile-stat-val">HYROX</div>
-        <div class="profile-stat-key">Priority</div>
+        <div class="profile-stat-val" id="today-day">—</div>
+        <div class="profile-stat-key" id="today-date">Today</div>
       </div>
       <div>
         <div class="profile-stat-val">MAY 29</div>
@@ -1264,13 +1267,19 @@ function updateCountdown() {
   const diff = race - now;
   if (diff <= 0) {
     document.getElementById('cd-days').textContent = '0';
-    return;
+  } else {
+    const days = Math.ceil(diff / 86400000);
+    document.getElementById('cd-days').textContent = days;
+    const dropdown = document.getElementById('daysToRace');
+    if (dropdown) dropdown.setAttribute('data-actual-days', days);
   }
-  const days = Math.floor(diff / 86400000);
-  document.getElementById('cd-days').textContent = days;
-  
-  const dropdown = document.getElementById('daysToRace');
-  if (dropdown) dropdown.setAttribute('data-actual-days', days);
+
+  const dayEl = document.getElementById('today-day');
+  const dateEl = document.getElementById('today-date');
+  if (dayEl && dateEl) {
+    dayEl.textContent = now.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+    dateEl.textContent = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
 }
 updateCountdown();
 setInterval(updateCountdown, 60000);
@@ -1500,10 +1509,25 @@ Be RUTHLESSLY specific. Real weights, paces, rest periods. Treat Anthony as the 
       type: "text",
       text: `Build my PM program for every day in the screenshots.
 
-CALENDAR ANCHOR:
+CALENDAR ANCHOR (AUTHORITATIVE — do NOT use any other date source):
 Today is ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}.
 Race day: HYROX NYC, Friday May 29, 2026 (${document.getElementById('cd-days')?.textContent || '?'} days out).
-When you label each day in the JSON ("Day Name + Date"), use the ACTUAL calendar starting from today — do not invent dates.
+
+The next 14 days, day-by-day (use these EXACT labels for "Day Name + Date" — do not invent your own calendar):
+${(() => {
+  const out = [];
+  const base = new Date();
+  base.setHours(0,0,0,0);
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(base);
+    d.setDate(base.getDate() + i);
+    const label = d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+    out.push(`${i === 0 ? 'TODAY' : 'Day ' + (i+1)}: ${label}`);
+  }
+  return out.join('\n');
+})()}
+
+The Nth screenshot (in upload order) maps to Day N starting from TODAY above. Day 1 IS today.
 
 CONTEXT:
 Energy: ${energy} | Sleep: ${sleep} | Phase: ${weekType}
