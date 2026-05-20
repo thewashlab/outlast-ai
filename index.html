@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Outlast.AI">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230a0a0a'/%3E%3Ctext x='50' y='65' font-family='Arial Black' font-size='40' fill='%23d9ff00' text-anchor='middle'%3EO%3C/text%3E%3C/svg%3E">
+<title>OUTLAST.AI — Training Intelligence</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root {
+    --black: #0a0a0a;
+    --dark: #111111;
+    --card: #161616;
+    --card-hover: #1c1c1c;
+    --border: #222222;
+    --border-bright: #333333;
+    --accent: #d9ff00;
+    --accent-dim: #9bb800;
+    --accent2: #ff4d00;
+    --white: #f0f0f0;
+    --muted: #666666;
+    --muted-bright: #888888;
+    --success: #00ff88;
+    --warning: #ffaa00;
+    --info: #00c8ff;
+    --danger: #ff4d4d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: 80px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 10% 0%, rgba(217,255,0,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 90% 100%, rgba(255,77,0,0.03) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 16px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 20px 0 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    position: sticky;
+    top: 0;
+    background: var(--black);
+    z-index: 100;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 3px;
+    color: var(--white);
+    line-height: 1;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .countdown-mini {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .countdown-mini-num {
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  /* Tab Navigation */
+  .tab-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--dark);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 200;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 14px 8px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: color 0.2s;
+    font-weight: 700;
+  }
+
+  .tab-btn:hover { color: var(--white); }
+  .tab-btn.active { color: var(--accent); }
+
+  .tab-icon { font-size: 20px; }
+
+  /* Tab Content */
+  .tab-content {
+    display: none;
+    animation: fadeIn 0.3s;
+  }
+
+  .tab-content.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Sections */
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 16px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  /* Profile Strip */
+  .profile-strip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .profile-stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    line-height: 1.1;
+  }
+
+  .profile-stat-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* Upload */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--card);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone:active { transform: scale(0.98); }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(217,255,0,0.03);
+  }
+
+  .upload-zone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .upload-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  .upload-sub { font-size: 12px; color: var(--muted); }
+
+  .preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .preview-item {
+    aspect-ratio: 1;
+    position: relative;
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+
+  .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+
+  .preview-item .remove-btn {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: var(--accent2);
+    color: white;
+    border: none;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    border-radius: 2px;
+  }
+
+  .preview-counter {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    background: var(--black);
+    color: var(--accent);
+    padding: 1px 5px;
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+  }
+
+  /* Context */
+  .context-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .context-item label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .context-item select,
+  .context-item input,
+  .context-item textarea {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 10px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    border-radius: 0;
+  }
+
+  .context-item select:focus,
+  .context-item input:focus,
+  .context-item textarea:focus { border-color: var(--accent); }
+
+  .context-item select {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+
+  .context-item textarea {
+    height: 60px;
+    resize: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .context-full { grid-column: 1 / -1; }
+
+  /* Tags */
+  .tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .tag {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 7px 11px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+    letter-spacing: 1px;
+  }
+
+  .tag:active { transform: scale(0.95); }
+  .tag:hover { border-color: var(--accent-dim); color: var(--accent); }
+  .tag.selected {
+    background: var(--accent);
+    color: var(--black);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Generate Button */
+  .generate-btn {
+    width: 100%;
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    padding: 18px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .generate-btn:active { transform: scale(0.98); }
+
+  .generate-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .loading-bar {
+    height: 3px;
+    background: var(--border);
+    margin-top: 14px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .loading-bar.active { display: block; }
+
+  .loading-bar::after {
+    content: '';
+    display: block;
+    height: 100%;
+    width: 30%;
+    background: var(--accent);
+    animation: loading 1.2s ease-in-out infinite;
+  }
+
+  @keyframes loading {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(400%); }
+  }
+
+  .loading-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-align: center;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .loading-status.active { display: block; }
+
+  /* Results */
+  .results-section {
+    margin-top: 24px;
+    display: none;
+  }
+
+  .results-section.visible { display: block; }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .results-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+  }
+
+  .results-title span { color: var(--accent); }
+
+  .results-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .week-summary {
+    background: var(--card);
+    border-left: 3px solid var(--accent);
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #ccc;
+    line-height: 1.6;
+  }
+
+  .week-summary-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  /* Day Cards */
+  .day-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease forwards;
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .day-card.completed { border-left: 3px solid var(--success); }
+
+  .day-header {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    gap: 10px;
+  }
+
+  .day-header:active { background: var(--card-hover); }
+
+  .day-info { flex: 1; min-width: 0; }
+
+  .day-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 1.5px;
+    line-height: 1.1;
+  }
+
+  .day-am {
+    font-size: 10px;
+    color: var(--muted-bright);
+    margin-top: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .day-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .day-badges {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 120px;
+  }
+
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    padding: 3px 6px;
+    letter-spacing: 1px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .badge-push { background: rgba(255,77,0,0.15); color: #ff7733; border: 1px solid rgba(255,77,0,0.3); }
+  .badge-pull { background: rgba(0,255,136,0.1); color: #00ff88; border: 1px solid rgba(0,255,136,0.2); }
+  .badge-legs { background: rgba(217,255,0,0.1); color: #d9ff00; border: 1px solid rgba(217,255,0,0.2); }
+  .badge-upper { background: rgba(100,150,255,0.1); color: #6496ff; border: 1px solid rgba(100,150,255,0.2); }
+  .badge-lower { background: rgba(255,200,0,0.1); color: #ffc800; border: 1px solid rgba(255,200,0,0.2); }
+  .badge-cardio { background: rgba(0,200,255,0.1); color: #00c8ff; border: 1px solid rgba(0,200,255,0.2); }
+  .badge-hyrox { background: rgba(255,77,0,0.15); color: #ff7733; border: 1px solid rgba(255,77,0,0.3); }
+  .badge-rest { background: rgba(100,100,100,0.2); color: #888; border: 1px solid rgba(100,100,100,0.3); }
+  .badge-tempo { background: rgba(255,170,0,0.1); color: #ffaa00; border: 1px solid rgba(255,170,0,0.2); }
+  .badge-interval { background: rgba(255,77,77,0.15); color: #ff4d4d; border: 1px solid rgba(255,77,77,0.3); }
+  .badge-zone2 { background: rgba(100,200,150,0.1); color: #64c896; border: 1px solid rgba(100,200,150,0.2); }
+  .badge-sauna { background: rgba(255,100,0,0.15); color: #ff8833; border: 1px solid rgba(255,100,0,0.3); }
+
+  .day-chevron {
+    color: var(--muted);
+    font-size: 11px;
+    transition: transform 0.3s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .day-card.open .day-chevron { transform: rotate(180deg); }
+
+  .day-content {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+
+  .day-card.open .day-content { display: block; }
+
+  /* Session blocks */
+  .session-block {
+    margin-bottom: 18px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border);
+  }
+
+  .session-block:last-child { margin-bottom: 0; }
+
+  .session-type {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .session-icon { font-size: 13px; }
+
+  .workout-content {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #d0d0d0;
+    white-space: pre-wrap;
+  }
+
+  .workout-content strong {
+    color: var(--white);
+    font-weight: 600;
+  }
+
+  .key-note {
+    background: linear-gradient(90deg, rgba(217,255,0,0.06), rgba(217,255,0,0.02));
+    border-left: 2px solid var(--accent);
+    padding: 12px 14px;
+    margin-top: 14px;
+    font-size: 12px;
+    color: #ddd;
+    line-height: 1.5;
+  }
+
+  .key-note::before {
+    content: 'COACHING CUE — ';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+
+  .science-note {
+    background: rgba(0,200,255,0.04);
+    border-left: 2px solid var(--info);
+    padding: 10px 14px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: #a0c8d8;
+    line-height: 1.5;
+  }
+
+  .science-note::before {
+    content: 'SCIENCE — ';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--info);
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+
+  .nutrition-note {
+    background: rgba(255,170,0,0.05);
+    border-left: 2px solid var(--warning);
+    padding: 10px 14px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: #d4b078;
+    line-height: 1.5;
+  }
+
+  .nutrition-note::before {
+    content: 'NUTRITION — ';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--warning);
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+
+  /* Completion */
+  .day-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .action-btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 10px 14px;
+    background: var(--dark);
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 700;
+  }
+
+  .action-btn:active { transform: scale(0.97); }
+  .action-btn:hover { border-color: var(--accent); }
+
+  .action-btn.complete {
+    background: var(--success);
+    color: var(--black);
+    border-color: var(--success);
+  }
+
+  .action-btn.complete:hover {
+    background: #00cc6a;
+  }
+
+  .completion-stamp {
+    color: var(--success);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    font-weight: 700;
+    padding: 4px 8px;
+    background: rgba(0,255,136,0.1);
+    border: 1px solid rgba(0,255,136,0.3);
+  }
+
+  .day-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .stat-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  .stat-value {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  .intensity-track {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    overflow: hidden;
+    border-radius: 2px;
+  }
+
+  .intensity-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 1s ease;
+  }
+
+  /* Notes textarea */
+  .day-notes-input {
+    width: 100%;
+    background: var(--dark);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 10px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    outline: none;
+    margin-top: 8px;
+    border-radius: 0;
+    resize: vertical;
+    min-height: 50px;
+  }
+
+  .day-notes-input:focus { border-color: var(--accent); }
+
+  /* History */
+  .history-week {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .history-week:hover {
+    border-color: var(--accent);
+    background: var(--card-hover);
+  }
+
+  .history-week-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .history-week-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 1px;
+  }
+
+  .history-week-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .history-week-stats {
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .history-week-stats strong {
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 1px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: 0.3;
+  }
+
+  .empty-state-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .empty-state-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Settings */
+  .settings-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .settings-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+    color: var(--accent);
+  }
+
+  .api-key-input {
+    width: 100%;
+    background: var(--dark);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 12px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    margin-bottom: 8px;
+  }
+
+  .api-key-input:focus { border-color: var(--accent); }
+
+  .save-btn {
+    width: 100%;
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    padding: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+
+  .save-btn:active { transform: scale(0.98); }
+
+  .danger-btn {
+    width: 100%;
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    padding: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+
+  .danger-btn:active { transform: scale(0.98); }
+
+  .info-text {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+
+  .info-text a {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 1px;
+    font-weight: 700;
+  }
+
+  .copy-btn:active { transform: scale(0.95); }
+  .copy-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .error-box {
+    background: rgba(255,77,0,0.1);
+    border: 1px solid rgba(255,77,0,0.3);
+    padding: 12px 16px;
+    color: #ff7733;
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .error-box.visible { display: block; }
+
+  .success-box {
+    background: rgba(0,255,136,0.1);
+    border: 1px solid rgba(0,255,136,0.3);
+    padding: 12px 16px;
+    color: var(--success);
+    font-size: 13px;
+    margin-top: 8px;
+    display: none;
+  }
+
+  .success-box.visible { display: block; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div class="logo">OUTLAST<span>.</span>AI</div>
+      <div class="countdown-mini">
+        <span class="countdown-mini-num" id="cd-days">--</span>
+        <span>DAYS TO HYROX</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- TODAY TAB -->
+  <div class="tab-content active" id="tab-today">
+    <div class="profile-strip">
+      <div>
+        <div class="profile-stat-val">54-55</div>
+        <div class="profile-stat-key">VO2 Max</div>
+      </div>
+      <div>
+        <div class="profile-stat-val">PPL/UL</div>
+        <div class="profile-stat-key">Split</div>
+      </div>
+      <div>
+        <div class="profile-stat-val">HYROX</div>
+        <div class="profile-stat-key">Priority</div>
+      </div>
+      <div>
+        <div class="profile-stat-val">MAY 30</div>
+        <div class="profile-stat-key">Race Day</div>
+      </div>
+    </div>
+
+    <div class="section-label">UPLOAD WODS</div>
+    
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" multiple accept="image/*">
+      <span class="upload-icon">📸</span>
+      <div class="upload-title">Drop WOD Screenshots</div>
+      <div class="upload-sub">Tap to upload — all days at once</div>
+    </div>
+
+    <div class="preview-grid" id="previewGrid"></div>
+
+    <div style="margin-top:20px;">
+      <div class="section-label">CONTEXT</div>
+      
+      <div class="context-grid">
+        <div class="context-item">
+          <label>Energy</label>
+          <select id="energyLevel">
+            <option value="peak">🔥 Peak</option>
+            <option value="high">⚡ High</option>
+            <option value="medium" selected>✓ Medium</option>
+            <option value="low">😴 Low</option>
+            <option value="depleted">💀 Depleted</option>
+          </select>
+        </div>
+
+        <div class="context-item">
+          <label>Sleep</label>
+          <select id="sleep">
+            <option value="excellent">8+ hrs</option>
+            <option value="good" selected>7-8 hrs</option>
+            <option value="ok">6-7 hrs</option>
+            <option value="poor">5-6 hrs</option>
+            <option value="terrible">Under 5</option>
+          </select>
+        </div>
+
+        <div class="context-item">
+          <label>Week Phase</label>
+          <select id="weekType">
+            <option value="base">Base Building</option>
+            <option value="build">Build Phase</option>
+            <option value="peak">Peak Load</option>
+            <option value="normal" selected>Normal</option>
+            <option value="taper">Taper</option>
+            <option value="race">Race Week</option>
+            <option value="deload">Deload</option>
+            <option value="post-race">Post-Race</option>
+          </select>
+        </div>
+
+        <div class="context-item">
+          <label>Last Lift</label>
+          <select id="lastLift">
+            <option value="none">None yet</option>
+            <option value="push">Push</option>
+            <option value="pull">Pull</option>
+            <option value="legs">Legs</option>
+            <option value="upper">Upper</option>
+            <option value="lower">Lower</option>
+          </select>
+        </div>
+
+        <div class="context-item">
+          <label>PM Time</label>
+          <select id="pmTime">
+            <option value="30">30 min</option>
+            <option value="45">45 min</option>
+            <option value="60" selected>60 min</option>
+            <option value="75">75 min</option>
+            <option value="90">90 min</option>
+            <option value="120">2 hrs</option>
+          </select>
+        </div>
+
+        <div class="context-item">
+          <label>Days To Race</label>
+          <select id="daysToRace">
+            <option value="auto" selected>Auto</option>
+            <option value="28">28+</option>
+            <option value="21">21</option>
+            <option value="14">14</option>
+            <option value="10">10</option>
+            <option value="7">7</option>
+            <option value="3">3</option>
+            <option value="1">Tomorrow</option>
+          </select>
+        </div>
+
+        <div class="context-item context-full">
+          <label>Notes / Soreness / Injuries</label>
+          <textarea id="notes" placeholder="e.g. legs cooked from yesterday squats, back tight..."></textarea>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:16px;">EQUIPMENT</div>
+      <div class="tags-container" id="equipmentTags">
+        <div class="tag selected" data-val="barbell">Barbell</div>
+        <div class="tag selected" data-val="dumbbells">DBs</div>
+        <div class="tag selected" data-val="kettlebells">KBs</div>
+        <div class="tag selected" data-val="cables">Cables</div>
+        <div class="tag selected" data-val="rower">RowErg</div>
+        <div class="tag selected" data-val="skierg">SkiErg</div>
+        <div class="tag selected" data-val="airbike">Air Bike</div>
+        <div class="tag selected" data-val="treadmill">Treadmill</div>
+        <div class="tag selected" data-val="wallballs">Wall Balls</div>
+        <div class="tag selected" data-val="pullupbar">Pull-Up Bar</div>
+        <div class="tag selected" data-val="outdoor">Outdoor Run</div>
+        <div class="tag" data-val="sauna">Sauna</div>
+        <div class="tag" data-val="pool">Pool</div>
+        <div class="tag" data-val="sled">Sled</div>
+      </div>
+
+      <div class="section-label" style="margin-top:16px;">PRIORITIES</div>
+      <div class="tags-container" id="goalTags">
+        <div class="tag selected" data-val="hyrox-specific">Hyrox</div>
+        <div class="tag selected" data-val="muscle-strength">Muscle</div>
+        <div class="tag selected" data-val="cardio">Cardio</div>
+        <div class="tag" data-val="weakness-burpees">Burpees</div>
+        <div class="tag" data-val="weakness-wallballs">Wall Balls</div>
+        <div class="tag" data-val="recovery">Recovery</div>
+        <div class="tag" data-val="vo2max">VO2 Max</div>
+      </div>
+    </div>
+
+    <button class="generate-btn" id="generateBtn" onclick="generatePlan()">
+      GENERATE MY WEEK
+    </button>
+
+    <div class="loading-bar" id="loadingBar"></div>
+    <div class="loading-status" id="loadingStatus">⚡ ANALYZING WODS...</div>
+    <div class="error-box" id="errorBox"></div>
+
+    <div class="results-section" id="resultsSection">
+      <div class="results-header">
+        <div class="results-title">YOUR <span>WEEK</span></div>
+        <div class="results-actions">
+          <button class="copy-btn" onclick="copyAll()">📋 COPY</button>
+          <button class="copy-btn" onclick="saveCurrentWeek()">💾 SAVE</button>
+        </div>
+      </div>
+      <div id="dayCards"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div class="tab-content" id="tab-history">
+    <div class="section-label">SAVED WEEKS</div>
+    <div id="historyList"></div>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div class="tab-content" id="tab-settings">
+    <div class="section-label">SETTINGS</div>
+    
+    <div class="settings-section">
+      <div class="settings-title">🔑 ANTHROPIC API KEY</div>
+      <div class="info-text">
+        Required to generate plans. Get yours at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>. Your key is stored only on this device and never sent anywhere except Anthropic.
+      </div>
+      <input type="password" class="api-key-input" id="apiKeyInput" placeholder="sk-ant-api03-...">
+      <button class="save-btn" onclick="saveApiKey()">SAVE KEY</button>
+      <div class="success-box" id="apiSuccess">✓ API key saved</div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-title">📊 STORAGE</div>
+      <div class="info-text">
+        Weeks saved: <strong id="storageCount" style="color:var(--accent);">0</strong><br>
+        All data stored locally on this device. Clear browser data = lose everything.
+      </div>
+      <button class="danger-btn" onclick="clearAllData()">🗑️ DELETE ALL DATA</button>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-title">📱 INSTALL AS APP</div>
+      <div class="info-text">
+        <strong style="color:var(--accent);">iPhone:</strong> Tap the share button in Safari → Add to Home Screen<br><br>
+        <strong style="color:var(--accent);">Android:</strong> Tap the menu → Add to Home Screen<br><br>
+        After installing, it works like a real app with offline access to saved weeks.
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-title">ℹ️ ABOUT</div>
+      <div class="info-text">
+        OUTLAST.AI v3 — Research-backed hybrid training intelligence for Anthony.<br>
+        Built around concurrent training science, Hyrox specificity research, and elite taper protocols.<br><br>
+        Primary race: HYROX NYC May 30, 2026<br>
+        Secondary: Half Marathon June 7, 2026
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Tab Navigation -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('today')">
+    <span class="tab-icon">⚡</span>
+    <span>TODAY</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('history')">
+    <span class="tab-icon">📚</span>
+    <span>HISTORY</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('settings')">
+    <span class="tab-icon">⚙️</span>
+    <span>SETTINGS</span>
+  </button>
+</div>
+
+<script>
+// ============================================
+// LOCAL STORAGE MANAGEMENT
+// ============================================
+const STORAGE = {
+  apiKey: () => localStorage.getItem('outlast_api_key') || '',
+  setApiKey: (k) => localStorage.setItem('outlast_api_key', k),
+  weeks: () => JSON.parse(localStorage.getItem('outlast_weeks') || '[]'),
+  setWeeks: (w) => localStorage.setItem('outlast_weeks', JSON.stringify(w)),
+  saveWeek: (week) => {
+    const weeks = STORAGE.weeks();
+    weeks.unshift(week);
+    STORAGE.setWeeks(weeks.slice(0, 20)); // Keep last 20 weeks
+  },
+  clear: () => {
+    localStorage.removeItem('outlast_weeks');
+    localStorage.removeItem('outlast_api_key');
+  }
+};
+
+// ============================================
+// COUNTDOWN
+// ============================================
+function updateCountdown() {
+  const race = new Date('2026-05-30T08:00:00');
+  const now = new Date();
+  const diff = race - now;
+  if (diff <= 0) {
+    document.getElementById('cd-days').textContent = '0';
+    return;
+  }
+  const days = Math.floor(diff / 86400000);
+  document.getElementById('cd-days').textContent = days;
+  
+  const dropdown = document.getElementById('daysToRace');
+  if (dropdown) dropdown.setAttribute('data-actual-days', days);
+}
+updateCountdown();
+setInterval(updateCountdown, 60000);
+
+// ============================================
+// TAB SWITCHING
+// ============================================
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  event.target.closest('.tab-btn').classList.add('active');
+  
+  if (tabName === 'history') renderHistory();
+  if (tabName === 'settings') loadSettings();
+  
+  window.scrollTo(0, 0);
+}
+
+// ============================================
+// SETTINGS
+// ============================================
+function loadSettings() {
+  document.getElementById('apiKeyInput').value = STORAGE.apiKey();
+  document.getElementById('storageCount').textContent = STORAGE.weeks().length;
+}
+
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) return;
+  STORAGE.setApiKey(key);
+  const success = document.getElementById('apiSuccess');
+  success.classList.add('visible');
+  setTimeout(() => success.classList.remove('visible'), 2000);
+}
+
+function clearAllData() {
+  if (!confirm('Delete ALL saved weeks and your API key? This cannot be undone.')) return;
+  STORAGE.clear();
+  loadSettings();
+  alert('All data cleared.');
+}
+
+// ============================================
+// TAGS
+// ============================================
+document.querySelectorAll('.tag').forEach(tag => {
+  tag.addEventListener('click', () => tag.classList.toggle('selected'));
+});
+
+// ============================================
+// FILE UPLOAD
+// ============================================
+const fileInput = document.getElementById('fileInput');
+const previewGrid = document.getElementById('previewGrid');
+const uploadZone = document.getElementById('uploadZone');
+let uploadedBase64 = [];
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  handleFiles(Array.from(e.dataTransfer.files));
+});
+
+fileInput.addEventListener('change', () => handleFiles(Array.from(fileInput.files)));
+
+function handleFiles(files) {
+  files.forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const base64 = e.target.result.split(',')[1];
+      uploadedBase64.push({ base64, mediaType: file.type, src: e.target.result });
+      renderPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderPreviews() {
+  previewGrid.innerHTML = '';
+  uploadedBase64.forEach((f, idx) => {
+    const div = document.createElement('div');
+    div.className = 'preview-item';
+    div.innerHTML = `
+      <img src="${f.src}" alt="WOD ${idx+1}">
+      <button class="remove-btn" onclick="removeFile(${idx})">×</button>
+      <div class="preview-counter">${idx+1}</div>
+    `;
+    previewGrid.appendChild(div);
+  });
+}
+
+function removeFile(idx) {
+  uploadedBase64.splice(idx, 1);
+  renderPreviews();
+}
+
+function getSelected(containerId) {
+  return Array.from(document.querySelectorAll(`#${containerId} .tag.selected`))
+    .map(t => t.dataset.val);
+}
+
+// ============================================
+// GENERATE PLAN
+// ============================================
+let currentWeekData = null;
+
+async function generatePlan() {
+  const apiKey = STORAGE.apiKey();
+  if (!apiKey) {
+    showError('Please add your Anthropic API key in Settings first.');
+    switchTab('settings');
+    return;
+  }
+
+  if (uploadedBase64.length === 0) {
+    showError('Please upload at least one WOD screenshot first.');
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  const loadingBar = document.getElementById('loadingBar');
+  const loadingStatus = document.getElementById('loadingStatus');
+  const errorBox = document.getElementById('errorBox');
+  const resultsSection = document.getElementById('resultsSection');
+
+  btn.disabled = true;
+  btn.textContent = 'BUILDING...';
+  loadingBar.classList.add('active');
+  loadingStatus.classList.add('active');
+  errorBox.classList.remove('visible');
+  resultsSection.classList.remove('visible');
+
+  const energy = document.getElementById('energyLevel').value;
+  const sleep = document.getElementById('sleep').value;
+  const weekType = document.getElementById('weekType').value;
+  const lastLift = document.getElementById('lastLift').value;
+  const pmTime = document.getElementById('pmTime').value;
+  const daysToRaceVal = document.getElementById('daysToRace').value;
+  const daysToRace = daysToRaceVal === 'auto' 
+    ? document.getElementById('daysToRace').getAttribute('data-actual-days') || 'auto'
+    : daysToRaceVal;
+  const notes = document.getElementById('notes').value;
+  const equipment = getSelected('equipmentTags');
+  const goals = getSelected('goalTags');
+
+  const systemPrompt = `You are an elite hybrid athletics coach with deep expertise in Hyrox preparation, concurrent training periodization, and applied sports science. You build PM training sessions for Anthony, a highly conditioned hybrid athlete preparing for Hyrox NYC (May 30, 2026) and a half marathon June 7, 2026.
+
+ATHLETE PROFILE — ANTHONY:
+- VO2 Max: 54-55 (advanced bracket)
+- Body composition: Lean but thick — preserve muscle while reducing body fat
+- Training: Outlast Health & Fitness (Hampden, MD) AM + Merritt Fitness PM
+- Lifting: PPL/UL split — MUST be tracked across the week
+- Hyrox weakest stations: BURPEES + WALL BALLS
+- Hyrox time target: Sub-60 min
+- Run pace: 4:00-4:15/km race pace, Zone 2 HR 130-145
+- Equipment: Merritt has NO sled — use sled push alternatives
+- Supplements: Creatine, Beta-Alanine, Citrulline Malate, Omega-3, Collagen, Ashwagandha, Magnesium
+- Nutrition: 1g protein/lb, carbs around training, cuts seed oils
+
+RESEARCH-BACKED PRINCIPLES:
+1. Concurrent Training (Zhang 2025): Prioritize primary goal when fresh. For Hyrox, intervals/tempos benefit from standalone PM slots when AM was lifting-heavy.
+2. Afternoon Performance Window (Sports Med Open 2023): Quality work (intervals, tempos, max efforts) belongs in PM (2-6pm peak).
+3. Hyrox Specificity (2025 study): Running is #1 predictor — don't sacrifice running for stations.
+4. Taper (RMR 2026): 7-10 days out, no new fitness can be built. Reduce volume 40-60%, maintain intensity. Avoid eccentric loading final 7 days.
+5. PPL/UL: Never repeat AM muscle group. Track all lifts to ensure coverage.
+6. Run Structure: Sun=intervals, Mon=Z2, Wed=tempo, Thu=Z2 bike, Fri/Sat=Hyrox sim.
+7. Station Rotation: Don't hit same station 3 days in row. Always hit burpees AND wall balls multiple times/week.
+8. Sleep/Energy: <6hrs sleep or low energy = reduce volume 25%. 8+hrs and high = push 10-15%.
+9. Sauna: 15-20min @ 175-195°F post-workout = elevated GH, increased plasma volume.
+10. Nutrition Timing: Hard day = carbs at night. Rest = protein/veg. Pre = citrulline+collagen+carbs. Post = whey+creatine within 30min.
+
+OUTPUT REQUIREMENTS:
+For EACH day in screenshots, build a PM session that:
+1. Analyzes the AM WOD specifically
+2. COMPLEMENTS (never duplicates) AM stimulus
+3. Maintains PPL/UL coherence
+4. Specific weights/reps/distances/paces/rest
+5. Targets burpee+wall ball weaknesses
+6. Adjusts for race proximity
+7. Cites the underlying science
+
+Respond with ONLY a JSON object — no markdown, no commentary:
+
+{
+  "weekSummary": "2-3 sentence strategic focus",
+  "weekPhase": "phase description",
+  "totalLoad": "high/moderate/low",
+  "days": [
+    {
+      "day": "Day Name + Date",
+      "amSummary": "1-line AM WOD summary",
+      "amMuscles": "primary muscles/systems",
+      "splitType": "PPL/UL slot",
+      "badges": ["push","pull","legs","upper","lower","cardio","hyrox","tempo","interval","zone2","sauna","rest"],
+      "intensity": 1-10,
+      "totalDuration": "estimated minutes",
+      "pmSession": {
+        "warmup": "specific 5-10 min warmup",
+        "lifting": "specific sets/reps/weights or %1RM. Use \\\\n for line breaks. **Bold** key terms.",
+        "cardio": "type, duration, distance, HR or pace targets",
+        "hyrox": "exact movements, reps, weights, rounds, rest",
+        "finisher": "optional finisher",
+        "recovery": "sauna/stretching/foam roll protocol"
+      },
+      "sportsScience": "specific research principle applied",
+      "keyNote": "the ONE most important coaching cue",
+      "nutritionFocus": "nutrition advice for this load"
+    }
+  ]
+}
+
+Be RUTHLESSLY specific. Real weights, paces, rest periods. Treat Anthony as the advanced athlete he is.`;
+
+  const userContent = [
+    {
+      type: "text",
+      text: `Build my PM program for every day in the screenshots.
+
+CONTEXT:
+Energy: ${energy} | Sleep: ${sleep} | Phase: ${weekType}
+Last lift: ${lastLift} | PM time: ${pmTime}min | Days to Hyrox: ${daysToRace}
+Equipment: ${equipment.join(', ')}
+Priorities: ${goals.join(', ')}
+Notes: ${notes || 'None'}
+
+Analyze each WOD carefully. Build optimal complementary PM sessions. Be ruthlessly specific. Return ONLY the JSON.`
+    },
+    ...uploadedBase64.map(f => ({
+      type: "image",
+      source: { type: "base64", media_type: f.mediaType, data: f.base64 }
+    }))
+  ];
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 8000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userContent }]
+      })
+    });
+
+    const data = await response.json();
+    
+    if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+
+    const text = data.content.map(b => b.text || '').join('');
+    let clean = text.replace(/```json|```/g, '').trim();
+    
+    let parsed;
+    try {
+      parsed = JSON.parse(clean);
+    } catch {
+      const match = clean.match(/\{[\s\S]*\}/);
+      if (match) parsed = JSON.parse(match[0]);
+      else throw new Error('Could not parse response as JSON');
+    }
+
+    currentWeekData = parsed;
+    renderResults(parsed);
+
+  } catch (err) {
+    showError('Error: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'GENERATE MY WEEK';
+    loadingBar.classList.remove('active');
+    loadingStatus.classList.remove('active');
+  }
+}
+
+function renderResults(data, container = 'dayCards', isHistory = false) {
+  const resultsSection = document.getElementById('resultsSection');
+  const dayCards = document.getElementById(container);
+  dayCards.innerHTML = '';
+
+  if (data.weekSummary) {
+    const summary = document.createElement('div');
+    summary.className = 'week-summary';
+    summary.innerHTML = `
+      <div class="week-summary-title">⚡ ${data.weekPhase || 'Training Block'} ${data.totalLoad ? `· ${data.totalLoad.toUpperCase()}` : ''}</div>
+      <div>${data.weekSummary}</div>
+    `;
+    dayCards.appendChild(summary);
+  }
+
+  (data.days || []).forEach((day, i) => {
+    const card = createDayCard(day, i, isHistory);
+    dayCards.appendChild(card);
+    if (i === 0 && !isHistory) setTimeout(() => card.classList.add('open'), 300);
+  });
+
+  if (!isHistory) resultsSection.classList.add('visible');
+  if (!isHistory) resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function createDayCard(day, i, isHistory) {
+  const card = document.createElement('div');
+  card.className = 'day-card';
+  if (day.completed) card.classList.add('completed');
+  card.style.animationDelay = `${i * 0.06}s`;
+
+  const badges = (day.badges || []).map(b => `<span class="badge badge-${b}">${b.toUpperCase()}</span>`).join('');
+  const intensity = day.intensity || 5;
+  const intensityWidth = (intensity / 10) * 100;
+  const pm = day.pmSession || {};
+  
+  let sessionsHtml = '';
+  if (pm.warmup) sessionsHtml += `<div class="session-block"><div class="session-type"><span class="session-icon">🔥</span> WARMUP</div><div class="workout-content">${formatContent(pm.warmup)}</div></div>`;
+  if (pm.lifting) sessionsHtml += `<div class="session-block"><div class="session-type"><span class="session-icon">💪</span> LIFTING — ${day.splitType || ''}</div><div class="workout-content">${formatContent(pm.lifting)}</div></div>`;
+  if (pm.cardio) sessionsHtml += `<div class="session-block"><div class="session-type"><span class="session-icon">🏃</span> CARDIO</div><div class="workout-content">${formatContent(pm.cardio)}</div></div>`;
+  if (pm.hyrox) sessionsHtml += `<div class="session-block"><div class="session-type"><span class="session-icon">⚡</span> HYROX STATIONS</div><div class="workout-content">${formatContent(pm.hyrox)}</div></div>`;
+  if (pm.finisher) sessionsHtml += `<div class="session-block"><div class="session-type"><span class="session-icon">🎯</span> FINISHER</div><div class="workout-content">${formatContent(pm.finisher)}</div></div>`;
+  if (pm.recovery) sessionsHtml += `<div class="session-block"><div class="session-type"><span class="session-icon">🧘</span> RECOVERY</div><div class="workout-content">${formatContent(pm.recovery)}</div></div>`;
+
+  if (day.sportsScience) sessionsHtml += `<div class="science-note">${day.sportsScience}</div>`;
+  if (day.keyNote) sessionsHtml += `<div class="key-note">${day.keyNote}</div>`;
+  if (day.nutritionFocus) sessionsHtml += `<div class="nutrition-note">${day.nutritionFocus}</div>`;
+
+  // Actions
+  const completionStamp = day.completed 
+    ? `<div class="completion-stamp">✓ COMPLETED ${day.completedDate || ''}</div>`
+    : '';
+
+  const actionsHtml = `
+    <div class="day-actions">
+      ${day.completed 
+        ? `<button class="action-btn" onclick="event.stopPropagation(); markIncomplete(${i})">↺ UNDO COMPLETE</button>`
+        : `<button class="action-btn complete" onclick="event.stopPropagation(); markComplete(${i})">✓ MARK COMPLETE</button>`
+      }
+    </div>
+    <div style="margin-top:10px;">
+      <label style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;">SESSION NOTES</label>
+      <textarea class="day-notes-input" placeholder="How did it feel? Weights used? Times?" onchange="saveDayNotes(${i}, this.value)">${day.userNotes || ''}</textarea>
+    </div>
+  `;
+
+  card.innerHTML = `
+    <div class="day-header" onclick="toggleCard(this.parentElement)">
+      <div class="day-info">
+        <div class="day-name">${day.day || `Day ${i+1}`} ${completionStamp}</div>
+        ${day.amSummary ? `<div class="day-am">AM: ${day.amSummary}</div>` : ''}
+      </div>
+      <div class="day-meta">
+        <div class="day-badges">${badges}</div>
+        <div class="day-chevron">▼</div>
+      </div>
+    </div>
+    <div class="day-content">
+      ${sessionsHtml}
+      <div class="day-stats">
+        <div class="stat-cell">
+          <div class="stat-label">INTENSITY</div>
+          <div class="stat-value">
+            <div class="intensity-track"><div class="intensity-fill" style="width:${intensityWidth}%"></div></div>
+            <div class="stat-num">${intensity}/10</div>
+          </div>
+        </div>
+        ${day.totalDuration ? `<div class="stat-cell"><div class="stat-label">DURATION</div><div class="stat-num">${day.totalDuration}</div></div>` : ''}
+        ${day.amMuscles ? `<div class="stat-cell"><div class="stat-label">AM HIT</div><div class="stat-num" style="font-size:12px;">${day.amMuscles}</div></div>` : ''}
+      </div>
+      ${actionsHtml}
+    </div>
+  `;
+
+  return card;
+}
+
+function markComplete(dayIndex) {
+  if (!currentWeekData) return;
+  currentWeekData.days[dayIndex].completed = true;
+  currentWeekData.days[dayIndex].completedDate = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  renderResults(currentWeekData);
+  // Auto-save if week already saved
+  autoSaveCurrentWeek();
+}
+
+function markIncomplete(dayIndex) {
+  if (!currentWeekData) return;
+  currentWeekData.days[dayIndex].completed = false;
+  delete currentWeekData.days[dayIndex].completedDate;
+  renderResults(currentWeekData);
+  autoSaveCurrentWeek();
+}
+
+function saveDayNotes(dayIndex, notes) {
+  if (!currentWeekData) return;
+  currentWeekData.days[dayIndex].userNotes = notes;
+  autoSaveCurrentWeek();
+}
+
+function autoSaveCurrentWeek() {
+  if (!currentWeekData || !currentWeekData._savedId) return;
+  const weeks = STORAGE.weeks();
+  const idx = weeks.findIndex(w => w._savedId === currentWeekData._savedId);
+  if (idx >= 0) {
+    weeks[idx] = currentWeekData;
+    STORAGE.setWeeks(weeks);
+  }
+}
+
+function saveCurrentWeek() {
+  if (!currentWeekData) return;
+  if (!currentWeekData._savedId) {
+    currentWeekData._savedId = Date.now();
+    currentWeekData._savedDate = new Date().toISOString();
+  }
+  STORAGE.saveWeek(currentWeekData);
+  
+  const btn = event.target;
+  const original = btn.textContent;
+  btn.textContent = '✓ SAVED';
+  setTimeout(() => btn.textContent = original, 2000);
+}
+
+function formatContent(text) {
+  if (!text) return '';
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
+function toggleCard(card) {
+  card.classList.toggle('open');
+}
+
+function copyAll() {
+  if (!currentWeekData) return;
+  let text = 'OUTLAST.AI WEEKLY PROTOCOL\n' + '='.repeat(50) + '\n\n';
+  if (currentWeekData.weekSummary) text += currentWeekData.weekSummary + '\n\n';
+  
+  currentWeekData.days.forEach(day => {
+    text += `\n${'='.repeat(50)}\n${day.day}\n`;
+    if (day.amSummary) text += `AM: ${day.amSummary}\n`;
+    text += `${'='.repeat(50)}\n`;
+    
+    const pm = day.pmSession || {};
+    if (pm.warmup) text += `\nWARMUP:\n${pm.warmup}\n`;
+    if (pm.lifting) text += `\nLIFTING:\n${pm.lifting}\n`;
+    if (pm.cardio) text += `\nCARDIO:\n${pm.cardio}\n`;
+    if (pm.hyrox) text += `\nHYROX:\n${pm.hyrox}\n`;
+    if (pm.finisher) text += `\nFINISHER:\n${pm.finisher}\n`;
+    if (pm.recovery) text += `\nRECOVERY:\n${pm.recovery}\n`;
+    if (day.keyNote) text += `\nKEY NOTE: ${day.keyNote}\n`;
+  });
+  
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    const original = btn.textContent;
+    btn.textContent = '✓ COPIED';
+    setTimeout(() => btn.textContent = original, 2000);
+  });
+}
+
+function showError(msg) {
+  const errorBox = document.getElementById('errorBox');
+  errorBox.textContent = msg;
+  errorBox.classList.add('visible');
+}
+
+// ============================================
+// HISTORY
+// ============================================
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const weeks = STORAGE.weeks();
+  
+  if (weeks.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <div class="empty-state-title">NO SAVED WEEKS</div>
+        <div class="empty-state-sub">Generate a week and tap Save to keep it here</div>
+      </div>
+    `;
+    return;
+  }
+  
+  list.innerHTML = '';
+  weeks.forEach((week, idx) => {
+    const date = new Date(week._savedDate || Date.now());
+    const dateStr = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const completedCount = (week.days || []).filter(d => d.completed).length;
+    const totalDays = (week.days || []).length;
+    
+    const div = document.createElement('div');
+    div.className = 'history-week';
+    div.onclick = () => loadHistoryWeek(idx);
+    div.innerHTML = `
+      <div class="history-week-header">
+        <div class="history-week-title">${week.weekPhase || 'Training Week'}</div>
+        <div class="history-week-date">${dateStr}</div>
+      </div>
+      <div class="history-week-stats">
+        <span><strong>${completedCount}/${totalDays}</strong> completed</span>
+        <span><strong>${week.totalLoad?.toUpperCase() || '-'}</strong> load</span>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function loadHistoryWeek(idx) {
+  const weeks = STORAGE.weeks();
+  const week = weeks[idx];
+  if (!week) return;
+  
+  currentWeekData = week;
+  switchTab('today');
+  document.querySelector('[onclick*="today"]').classList.add('active');
+  
+  setTimeout(() => {
+    renderResults(week);
+    document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+  }, 100);
+}
+
+// Initialize
+loadSettings();
+</script>
+</body>
+</html>
