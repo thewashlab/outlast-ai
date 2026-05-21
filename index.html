@@ -1026,16 +1026,36 @@
       </div>
     </div>
 
-    <div class="section-label">UPLOAD WODS</div>
-    
-    <div class="upload-zone" id="uploadZone">
-      <input type="file" id="fileInput" multiple accept="image/*">
-      <span class="upload-icon">📸</span>
-      <div class="upload-title">Drop WOD Screenshots</div>
-      <div class="upload-sub">Tap to upload — all days at once</div>
+    <div class="section-label">THIS WEEK</div>
+
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div id="weekStatus" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;color:var(--muted);">NO WODS LOADED</div>
+        <button onclick="toggleWeekSetup()" style="background:var(--accent);color:var(--black);border:none;border-radius:8px;padding:8px 14px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer;">SET UP</button>
+      </div>
+      <div id="weekChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;"></div>
     </div>
 
-    <div class="preview-grid" id="previewGrid"></div>
+    <div id="weekSetupPanel" style="display:none;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:14px;margin-bottom:14px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--accent);margin-bottom:10px;">STEP 1 — UPLOAD WOD SCREENSHOTS</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" multiple accept="image/*">
+        <span class="upload-icon">📸</span>
+        <div class="upload-title">Tap to upload all WODs</div>
+        <div class="upload-sub">Pick all 7 (or however many) at once</div>
+      </div>
+
+      <div id="assignStep" style="display:none;margin-top:14px;">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--accent);margin-bottom:10px;">STEP 2 — ASSIGN EACH TO A DAY</div>
+        <div id="assignList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <button onclick="saveWeekSetup()" style="margin-top:14px;width:100%;background:var(--accent);color:var(--black);border:none;border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:2px;cursor:pointer;">💾 SAVE WEEK</button>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:18px;">TODAY'S WOD</div>
+    <div id="todayWodArea" style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;min-height:60px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;">
+      NO WOD ASSIGNED FOR TODAY
+    </div>
 
     <div style="margin-top:20px;">
       <div class="section-label">CONTEXT</div>
@@ -1151,8 +1171,8 @@
       </div>
     </div>
 
-    <button class="generate-btn" id="generateBtn" onclick="generatePlan()">
-      GENERATE MY WEEK
+    <button class="generate-btn" id="generateBtn" onclick="generateToday()">
+      GENERATE TODAY'S PM
     </button>
 
     <div class="loading-bar" id="loadingBar"></div>
@@ -1161,10 +1181,9 @@
 
     <div class="results-section" id="resultsSection">
       <div class="results-header">
-        <div class="results-title">YOUR <span>WEEK</span></div>
+        <div class="results-title">TODAY'S <span>SESSION</span></div>
         <div class="results-actions">
-          <button class="copy-btn" onclick="copyAll()">📋 COPY</button>
-          <button class="copy-btn" onclick="saveCurrentWeek()">💾 SAVE</button>
+          <button class="copy-btn" onclick="copyToday()">📋 COPY</button>
         </div>
       </div>
       <div id="dayCards"></div>
@@ -1173,7 +1192,7 @@
 
   <!-- HISTORY TAB -->
   <div class="tab-content" id="tab-history">
-    <div class="section-label">SAVED WEEKS</div>
+    <div class="section-label">DAY LOG</div>
     <div id="historyList"></div>
   </div>
 
@@ -1245,18 +1264,39 @@
 const STORAGE = {
   apiKey: () => localStorage.getItem('outlast_api_key') || '',
   setApiKey: (k) => localStorage.setItem('outlast_api_key', k),
-  weeks: () => JSON.parse(localStorage.getItem('outlast_weeks') || '[]'),
-  setWeeks: (w) => localStorage.setItem('outlast_weeks', JSON.stringify(w)),
-  saveWeek: (week) => {
-    const weeks = STORAGE.weeks();
-    weeks.unshift(week);
-    STORAGE.setWeeks(weeks.slice(0, 20)); // Keep last 20 weeks
+  currentWeek: () => JSON.parse(localStorage.getItem('outlast_current_week') || 'null'),
+  setCurrentWeek: (w) => localStorage.setItem('outlast_current_week', JSON.stringify(w)),
+  dayLog: () => JSON.parse(localStorage.getItem('outlast_day_log') || '[]'),
+  setDayLog: (l) => localStorage.setItem('outlast_day_log', JSON.stringify(l)),
+  upsertDayLog: (entry) => {
+    const log = STORAGE.dayLog();
+    const idx = log.findIndex(d => d.date === entry.date);
+    if (idx >= 0) log[idx] = { ...log[idx], ...entry };
+    else log.unshift(entry);
+    STORAGE.setDayLog(log.slice(0, 60));
   },
+  getDayLogByDate: (date) => STORAGE.dayLog().find(d => d.date === date) || null,
   clear: () => {
-    localStorage.removeItem('outlast_weeks');
     localStorage.removeItem('outlast_api_key');
+    localStorage.removeItem('outlast_current_week');
+    localStorage.removeItem('outlast_day_log');
+    localStorage.removeItem('outlast_weeks'); // legacy
   }
 };
+
+// Helpers
+function isoDate(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function todayIso() { return isoDate(new Date()); }
+function todayDow() { return new Date().toLocaleDateString('en-US',{weekday:'long'}); }
+function todayShort() { return new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
+const DOW_ORDER = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function dowShort(dateIso) {
+  const d = new Date(dateIso + 'T12:00:00');
+  return d.toLocaleDateString('en-US',{weekday:'short'});
+}
 
 // ============================================
 // COUNTDOWN
@@ -1293,6 +1333,7 @@ function switchTab(tabName) {
   document.getElementById('tab-' + tabName).classList.add('active');
   event.target.closest('.tab-btn').classList.add('active');
   
+  if (tabName === 'today') renderWeekStatus();
   if (tabName === 'history') renderHistory();
   if (tabName === 'settings') loadSettings();
   
@@ -1304,7 +1345,7 @@ function switchTab(tabName) {
 // ============================================
 function loadSettings() {
   document.getElementById('apiKeyInput').value = STORAGE.apiKey();
-  document.getElementById('storageCount').textContent = STORAGE.weeks().length;
+  document.getElementById('storageCount').textContent = STORAGE.dayLog().length;
 }
 
 function saveApiKey() {
@@ -1331,12 +1372,11 @@ document.querySelectorAll('.tag').forEach(tag => {
 });
 
 // ============================================
-// FILE UPLOAD
+// WEEK SETUP — upload screenshots, assign each to a day
 // ============================================
 const fileInput = document.getElementById('fileInput');
-const previewGrid = document.getElementById('previewGrid');
 const uploadZone = document.getElementById('uploadZone');
-let uploadedBase64 = [];
+let stagedUploads = []; // [{base64, mediaType, src, assignedDow}]
 
 uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
 uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
@@ -1345,39 +1385,135 @@ uploadZone.addEventListener('drop', e => {
   uploadZone.classList.remove('dragover');
   handleFiles(Array.from(e.dataTransfer.files));
 });
-
 fileInput.addEventListener('change', () => handleFiles(Array.from(fileInput.files)));
 
 function handleFiles(files) {
-  files.forEach(file => {
-    if (!file.type.startsWith('image/')) return;
+  const startIdx = stagedUploads.length;
+  let loaded = 0;
+  files.forEach((file, i) => {
+    if (!file.type.startsWith('image/')) { loaded++; return; }
     const reader = new FileReader();
     reader.onload = e => {
       const base64 = e.target.result.split(',')[1];
-      uploadedBase64.push({ base64, mediaType: file.type, src: e.target.result });
-      renderPreviews();
+      const guessDow = DOW_ORDER[(startIdx + i) % 7];
+      stagedUploads.push({ base64, mediaType: file.type, src: e.target.result, assignedDow: guessDow });
+      loaded++;
+      if (loaded === files.length) renderAssignList();
     };
     reader.readAsDataURL(file);
   });
 }
 
-function renderPreviews() {
-  previewGrid.innerHTML = '';
-  uploadedBase64.forEach((f, idx) => {
-    const div = document.createElement('div');
-    div.className = 'preview-item';
-    div.innerHTML = `
-      <img src="${f.src}" alt="WOD ${idx+1}">
-      <button class="remove-btn" onclick="removeFile(${idx})">×</button>
-      <div class="preview-counter">${idx+1}</div>
+function renderAssignList() {
+  const list = document.getElementById('assignList');
+  const step = document.getElementById('assignStep');
+  if (stagedUploads.length === 0) { step.style.display = 'none'; return; }
+  step.style.display = 'block';
+  list.innerHTML = '';
+  stagedUploads.forEach((f, idx) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;background:var(--dark);border:1px solid var(--border);border-radius:8px;padding:8px;';
+    row.innerHTML = `
+      <img src="${f.src}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;flex-shrink:0;">
+      <select onchange="stagedUploads[${idx}].assignedDow=this.value" style="flex:1;background:var(--black);color:var(--white);border:1px solid var(--border);border-radius:6px;padding:8px;font-family:'JetBrains Mono',monospace;font-size:12px;">
+        ${DOW_ORDER.map(d => `<option value="${d}" ${d===f.assignedDow?'selected':''}>${d.toUpperCase()}</option>`).join('')}
+      </select>
+      <button onclick="removeStaged(${idx})" style="background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:6px;width:32px;height:32px;cursor:pointer;font-size:16px;">×</button>
     `;
-    previewGrid.appendChild(div);
+    list.appendChild(row);
   });
 }
 
-function removeFile(idx) {
-  uploadedBase64.splice(idx, 1);
-  renderPreviews();
+function removeStaged(idx) {
+  stagedUploads.splice(idx, 1);
+  renderAssignList();
+}
+
+function toggleWeekSetup() {
+  const panel = document.getElementById('weekSetupPanel');
+  const open = panel.style.display === 'block';
+  panel.style.display = open ? 'none' : 'block';
+  if (!open) {
+    // Preload from current week if exists
+    const cw = STORAGE.currentWeek();
+    stagedUploads = [];
+    if (cw && cw.days) {
+      Object.entries(cw.days).forEach(([dow, d]) => {
+        stagedUploads.push({
+          base64: d.base64, mediaType: d.mediaType,
+          src: `data:${d.mediaType};base64,${d.base64}`,
+          assignedDow: dow
+        });
+      });
+    }
+    renderAssignList();
+  }
+}
+
+function saveWeekSetup() {
+  if (stagedUploads.length === 0) { alert('Upload at least one WOD screenshot.'); return; }
+  // Compute weekStart = most recent Monday
+  const now = new Date(); now.setHours(0,0,0,0);
+  const dayNum = now.getDay(); // 0=Sun..6=Sat
+  const offset = dayNum === 0 ? 6 : dayNum - 1;
+  const mon = new Date(now); mon.setDate(now.getDate() - offset);
+  const days = {};
+  stagedUploads.forEach(f => {
+    const dowIdx = DOW_ORDER.indexOf(f.assignedDow);
+    const d = new Date(mon); d.setDate(mon.getDate() + dowIdx);
+    days[f.assignedDow] = {
+      date: isoDate(d),
+      dow: f.assignedDow,
+      base64: f.base64,
+      mediaType: f.mediaType
+    };
+  });
+  STORAGE.setCurrentWeek({ weekStart: isoDate(mon), days });
+  document.getElementById('weekSetupPanel').style.display = 'none';
+  stagedUploads = [];
+  renderWeekStatus();
+  renderTodayWod();
+}
+
+function renderWeekStatus() {
+  const cw = STORAGE.currentWeek();
+  const status = document.getElementById('weekStatus');
+  const chips = document.getElementById('weekChips');
+  if (!cw || !cw.days) {
+    status.textContent = 'NO WODS LOADED';
+    chips.innerHTML = '';
+    renderTodayWod();
+    return;
+  }
+  const count = Object.keys(cw.days).length;
+  status.textContent = `${count}/7 DAYS LOADED · WEEK OF ${cw.weekStart}`;
+  chips.innerHTML = DOW_ORDER.map(d => {
+    const has = cw.days[d];
+    const isToday = has && has.date === todayIso();
+    const log = has && STORAGE.getDayLogByDate(has.date);
+    const done = log && log.completed;
+    const bg = isToday ? 'var(--accent)' : (has ? 'var(--border-bright)' : 'var(--dark)');
+    const fg = isToday ? 'var(--black)' : (has ? 'var(--white)' : 'var(--muted)');
+    const mark = done ? '✓' : (has ? '•' : '○');
+    return `<span style="background:${bg};color:${fg};padding:4px 9px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;font-weight:600;">${d.toUpperCase()} ${mark}</span>`;
+  }).join('');
+  renderTodayWod();
+}
+
+function renderTodayWod() {
+  const area = document.getElementById('todayWodArea');
+  const cw = STORAGE.currentWeek();
+  const todayKey = DOW_ORDER[(new Date().getDay() + 6) % 7]; // Mon-first
+  const wod = cw && cw.days && cw.days[todayKey];
+  if (!wod) {
+    area.innerHTML = `<div style="text-align:center;"><div style="margin-bottom:6px;">NO WOD ASSIGNED FOR ${todayKey.toUpperCase()}</div><div style="font-size:10px;opacity:0.7;">Tap SET UP to add this week's WODs</div></div>`;
+    area.style.flexDirection = 'column';
+    return;
+  }
+  area.style.flexDirection = 'row';
+  area.innerHTML = `
+    <img src="data:${wod.mediaType};base64,${wod.base64}" style="max-width:100%;max-height:280px;border-radius:8px;object-fit:contain;">
+  `;
 }
 
 function getSelected(containerId) {
@@ -1386,11 +1522,11 @@ function getSelected(containerId) {
 }
 
 // ============================================
-// GENERATE PLAN
+// GENERATE TODAY'S PM
 // ============================================
-let currentWeekData = null;
+let currentDaySession = null;
 
-async function generatePlan() {
+async function generateToday() {
   const apiKey = STORAGE.apiKey();
   if (!apiKey) {
     showError('Please add your Anthropic API key in Settings first.');
@@ -1398,8 +1534,11 @@ async function generatePlan() {
     return;
   }
 
-  if (uploadedBase64.length === 0) {
-    showError('Please upload at least one WOD screenshot first.');
+  const cw = STORAGE.currentWeek();
+  const todayKey = DOW_ORDER[(new Date().getDay() + 6) % 7];
+  const todayWod = cw && cw.days && cw.days[todayKey];
+  if (!todayWod) {
+    showError(`No WOD assigned for ${todayKey}. Tap SET UP to add this week's WODs.`);
     return;
   }
 
@@ -1422,14 +1561,34 @@ async function generatePlan() {
   const lastLift = document.getElementById('lastLift').value;
   const pmTime = document.getElementById('pmTime').value;
   const daysToRaceVal = document.getElementById('daysToRace').value;
-  const daysToRace = daysToRaceVal === 'auto' 
+  const daysToRace = daysToRaceVal === 'auto'
     ? document.getElementById('daysToRace').getAttribute('data-actual-days') || 'auto'
     : daysToRaceVal;
   const notes = document.getElementById('notes').value;
   const equipment = getSelected('equipmentTags');
   const goals = getSelected('goalTags');
 
-  const systemPrompt = `You are an elite hybrid athletics coach with deep expertise in Hyrox preparation, concurrent training periodization, and applied sports science. You build PM training sessions for Anthony, a highly conditioned hybrid athlete preparing for Hyrox NYC (May 29, 2026) and a half marathon June 7, 2026.
+  // Build history: last 5 completed days
+  const recent = STORAGE.dayLog()
+    .filter(d => d.completed && d.date < todayIso())
+    .slice(0, 5);
+  const historyText = recent.length === 0
+    ? 'No recent completed sessions logged.'
+    : recent.map(d => {
+        const pm = d.pmSession || {};
+        const lines = [
+          `[${d.date} · ${d.dayName}]`,
+          d.amSummary ? `  AM: ${d.amSummary}` : null,
+          d.splitType ? `  Lift slot: ${d.splitType}` : null,
+          pm.lifting ? `  Lifting: ${pm.lifting.replace(/\n/g,' / ').slice(0,180)}` : null,
+          pm.cardio ? `  Cardio: ${pm.cardio.slice(0,140)}` : null,
+          pm.hyrox ? `  Hyrox: ${pm.hyrox.slice(0,140)}` : null,
+          d.actuallyDid ? `  ACTUALLY DID: ${d.actuallyDid}` : null
+        ].filter(Boolean);
+        return lines.join('\n');
+      }).join('\n\n');
+
+  const systemPrompt = `You are an elite hybrid athletics coach building TODAY'S single PM training session for Anthony — a highly conditioned hybrid athlete preparing for Hyrox NYC (May 29, 2026) and a half marathon June 7, 2026.
 
 INTENSITY MANDATE (NON-NEGOTIABLE):
 Anthony is an ADVANCED athlete — VO2 max 54-55, sub-60 Hyrox target, 4:00-4:15/km race pace. He has zero use for beginner/easy/filler work. Every PM session must be a hard, intentional stimulus:
@@ -1463,87 +1622,75 @@ RESEARCH-BACKED PRINCIPLES:
 10. Nutrition Timing: Hard day = carbs at night. Rest = protein/veg. Pre = citrulline+collagen+carbs. Post = whey+creatine within 30min.
 
 OUTPUT REQUIREMENTS:
-For EACH day in screenshots, build a PM session that:
-1. Analyzes the AM WOD specifically
-2. COMPLEMENTS (never duplicates) AM stimulus
-3. Maintains PPL/UL coherence
+Build EXACTLY ONE PM session — for TODAY. You will receive:
+- A single image of today's AM WOD
+- A recent-history block listing the last 3-5 completed sessions (with what was prescribed AND what Anthony reports he actually did)
+- Today's current state (energy, sleep, notes)
+
+Your session must:
+1. Read today's AM WOD from the image
+2. COMPLEMENT today's AM (never duplicate the stimulus)
+3. Build on the history — don't repeat what was already done this week, fill missing muscle groups, advance the PPL/UL rotation
 4. Specific weights/reps/distances/paces/rest
-5. Targets burpee+wall ball weaknesses
-6. Adjusts for race proximity
-7. Cites the underlying science
+5. Target burpee+wall ball weaknesses unless already hit hard in recent history
+6. Adjust for race proximity
+7. Cite the underlying science
 
 Respond with ONLY a JSON object — no markdown, no commentary:
 
 {
-  "weekSummary": "2-3 sentence strategic focus",
-  "weekPhase": "phase description",
-  "totalLoad": "high/moderate/low",
-  "days": [
-    {
-      "day": "Day Name + Date",
-      "amSummary": "1-line AM WOD summary",
-      "amMuscles": "primary muscles/systems",
-      "splitType": "PPL/UL slot",
-      "badges": ["push","pull","legs","upper","lower","cardio","hyrox","tempo","interval","zone2","sauna","rest"],
-      "intensity": 1-10,
-      "totalDuration": "estimated minutes",
-      "pmSession": {
-        "warmup": "specific 5-10 min warmup",
-        "lifting": "specific sets/reps/weights or %1RM. Use \\\\n for line breaks. **Bold** key terms.",
-        "cardio": "type, duration, distance, HR or pace targets",
-        "hyrox": "exact movements, reps, weights, rounds, rest",
-        "finisher": "optional finisher",
-        "recovery": "sauna/stretching/foam roll protocol"
-      },
-      "sportsScience": "specific research principle applied",
-      "keyNote": "the ONE most important coaching cue",
-      "nutritionFocus": "nutrition advice for this load"
-    }
-  ]
+  "day": "Day Name, Month Day",
+  "amSummary": "1-line AM WOD summary read from the image",
+  "amMuscles": "primary muscles/systems hit by AM",
+  "splitType": "PPL/UL slot for the PM lift",
+  "badges": ["push","pull","legs","upper","lower","cardio","hyrox","tempo","interval","zone2","sauna","rest"],
+  "intensity": 7,
+  "totalDuration": "estimated minutes",
+  "pmSession": {
+    "warmup": "specific 5-10 min warmup",
+    "lifting": "specific sets/reps/weights or %1RM. Use \\\\n for line breaks. **Bold** key terms.",
+    "cardio": "type, duration, distance, HR or pace targets",
+    "hyrox": "exact movements, reps, weights, rounds, rest",
+    "finisher": "optional finisher",
+    "recovery": "sauna/stretching/foam roll protocol"
+  },
+  "sportsScience": "specific research principle applied today",
+  "keyNote": "the ONE most important coaching cue for today",
+  "nutritionFocus": "nutrition advice for today's load",
+  "historyRationale": "1-2 sentences: how today's session builds on the recent-history block"
 }
 
-Be RUTHLESSLY specific. Real weights, paces, rest periods. Treat Anthony as the advanced athlete he is.`;
+Be RUTHLESSLY specific. Real weights, paces, rest periods. Treat Anthony as the advanced athlete he is. Intensity must reflect the mandate above — default range 7-10 unless taper/deload/depleted justifies lower.`;
 
   const userContent = [
     {
       type: "text",
-      text: `Build my PM program for every day in the screenshots.
+      text: `Build my PM session for TODAY only.
 
-CALENDAR ANCHOR (AUTHORITATIVE — do NOT use any other date source):
+CALENDAR ANCHOR (AUTHORITATIVE):
 Today is ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}.
 Race day: HYROX NYC, Friday May 29, 2026 (${document.getElementById('cd-days')?.textContent || '?'} days out).
 
-The next 14 days, day-by-day (use these EXACT labels for "Day Name + Date" — do not invent your own calendar):
-${(() => {
-  const out = [];
-  const base = new Date();
-  base.setHours(0,0,0,0);
-  for (let i = 0; i < 14; i++) {
-    const d = new Date(base);
-    d.setDate(base.getDate() + i);
-    const label = d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-    out.push(`${i === 0 ? 'TODAY' : 'Day ' + (i+1)}: ${label}`);
-  }
-  return out.join('\n');
-})()}
+The image attached is TODAY'S AM WOD.
 
-The Nth screenshot (in upload order) maps to Day N starting from TODAY above. Day 1 IS today.
+RECENT HISTORY (last completed sessions — use these to avoid repeats and to advance PPL/UL coverage):
+${historyText}
 
-CONTEXT:
+TODAY'S CONTEXT:
 Energy: ${energy} | Sleep: ${sleep} | Phase: ${weekType}
 Last lift: ${lastLift} | PM time: ${pmTime}min | Days to Hyrox: ${daysToRace}
 Equipment: ${equipment.join(', ')}
 Priorities: ${goals.join(', ')}
 Notes: ${notes || 'None'}
 
-If "Notes" mentions an ALREADY DONE session for today (e.g. "did tempo last night"), DO NOT prescribe that stimulus again — pull the next quality session forward.
+If "Notes" mentions something ALREADY DONE today (e.g. "did tempo last night"), DO NOT prescribe that stimulus again — pick the next quality session.
 
-Analyze each WOD carefully. Build optimal complementary PM sessions. INTENSE ONLY — no easy/Z2/filler unless explicitly justified by taper, deload, or depleted state. Be ruthlessly specific. Return ONLY the JSON.`
+Return ONLY the single-day JSON object (no week wrapper, no array). Set "day" to "${todayDow()}, ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric'})}".`
     },
-    ...uploadedBase64.map(f => ({
+    {
       type: "image",
-      source: { type: "base64", media_type: f.mediaType, data: f.base64 }
-    }))
+      source: { type: "base64", media_type: todayWod.mediaType, data: todayWod.base64 }
+    }
   ];
 
   try {
@@ -1579,55 +1726,54 @@ Analyze each WOD carefully. Build optimal complementary PM sessions. INTENSE ONL
       else throw new Error('Could not parse response as JSON');
     }
 
-    currentWeekData = parsed;
-    renderResults(parsed);
+    // Normalize: support either single-day object or {days:[...]} wrapper
+    const dayObj = parsed.days ? parsed.days[0] : parsed;
+    dayObj.date = todayIso();
+    dayObj.dayName = todayDow();
+    dayObj.generatedAt = new Date().toISOString();
+    dayObj.energyAtGen = energy;
+    dayObj.sleepAtGen = sleep;
+    dayObj.notesAtGen = notes;
+    dayObj.completed = false;
+
+    currentDaySession = dayObj;
+    STORAGE.upsertDayLog(dayObj);
+    renderTodaySession(dayObj);
+    renderWeekStatus();
 
   } catch (err) {
     showError('Error: ' + err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'GENERATE MY WEEK';
+    btn.textContent = "GENERATE TODAY'S PM";
     loadingBar.classList.remove('active');
     loadingStatus.classList.remove('active');
   }
 }
 
-function renderResults(data, container = 'dayCards', isHistory = false) {
+function renderTodaySession(day, opts = {}) {
   const resultsSection = document.getElementById('resultsSection');
-  const dayCards = document.getElementById(container);
+  const dayCards = document.getElementById('dayCards');
   dayCards.innerHTML = '';
 
-  if (data.weekSummary) {
-    const summary = document.createElement('div');
-    summary.className = 'week-summary';
-    summary.innerHTML = `
-      <div class="week-summary-title">⚡ ${data.weekPhase || 'Training Block'} ${data.totalLoad ? `· ${data.totalLoad.toUpperCase()}` : ''}</div>
-      <div>${data.weekSummary}</div>
-    `;
-    dayCards.appendChild(summary);
-  }
+  const card = createDayCard(day, opts.readOnly === true);
+  dayCards.appendChild(card);
+  setTimeout(() => card.classList.add('open'), 100);
 
-  (data.days || []).forEach((day, i) => {
-    const card = createDayCard(day, i, isHistory);
-    dayCards.appendChild(card);
-    if (i === 0 && !isHistory) setTimeout(() => card.classList.add('open'), 300);
-  });
-
-  if (!isHistory) resultsSection.classList.add('visible');
-  if (!isHistory) resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  resultsSection.classList.add('visible');
+  if (!opts.skipScroll) resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function createDayCard(day, i, isHistory) {
+function createDayCard(day, readOnly) {
   const card = document.createElement('div');
   card.className = 'day-card';
   if (day.completed) card.classList.add('completed');
-  card.style.animationDelay = `${i * 0.06}s`;
 
   const badges = (day.badges || []).map(b => `<span class="badge badge-${b}">${b.toUpperCase()}</span>`).join('');
   const intensity = day.intensity || 5;
   const intensityWidth = (intensity / 10) * 100;
   const pm = day.pmSession || {};
-  
+
   let sessionsHtml = '';
   if (pm.warmup) sessionsHtml += `<div class="session-block"><div class="session-type"><span class="session-icon">🔥</span> WARMUP</div><div class="workout-content">${formatContent(pm.warmup)}</div></div>`;
   if (pm.lifting) sessionsHtml += `<div class="session-block"><div class="session-type"><span class="session-icon">💪</span> LIFTING — ${day.splitType || ''}</div><div class="workout-content">${formatContent(pm.lifting)}</div></div>`;
@@ -1639,29 +1785,29 @@ function createDayCard(day, i, isHistory) {
   if (day.sportsScience) sessionsHtml += `<div class="science-note">${day.sportsScience}</div>`;
   if (day.keyNote) sessionsHtml += `<div class="key-note">${day.keyNote}</div>`;
   if (day.nutritionFocus) sessionsHtml += `<div class="nutrition-note">${day.nutritionFocus}</div>`;
+  if (day.historyRationale) sessionsHtml += `<div class="science-note" style="border-left-color:var(--accent2);">↩ ${day.historyRationale}</div>`;
 
-  // Actions
-  const completionStamp = day.completed 
+  const completionStamp = day.completed
     ? `<div class="completion-stamp">✓ COMPLETED ${day.completedDate || ''}</div>`
     : '';
 
-  const actionsHtml = `
+  const actionsHtml = readOnly ? '' : `
     <div class="day-actions">
-      ${day.completed 
-        ? `<button class="action-btn" onclick="event.stopPropagation(); markIncomplete(${i})">↺ UNDO COMPLETE</button>`
-        : `<button class="action-btn complete" onclick="event.stopPropagation(); markComplete(${i})">✓ MARK COMPLETE</button>`
+      ${day.completed
+        ? `<button class="action-btn" onclick="event.stopPropagation(); markIncomplete()">↺ UNDO COMPLETE</button>`
+        : `<button class="action-btn complete" onclick="event.stopPropagation(); markCompleteToday()">✓ MARK DONE</button>`
       }
     </div>
     <div style="margin-top:10px;">
-      <label style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;">SESSION NOTES</label>
-      <textarea class="day-notes-input" placeholder="How did it feel? Weights used? Times?" onchange="saveDayNotes(${i}, this.value)">${day.userNotes || ''}</textarea>
+      <label style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;">WHAT I ACTUALLY DID (feeds tomorrow's prompt)</label>
+      <textarea class="day-notes-input" placeholder="Weights used, modifications, how it felt, anything skipped..." onchange="saveActuallyDid(this.value)">${day.actuallyDid || ''}</textarea>
     </div>
   `;
 
   card.innerHTML = `
     <div class="day-header" onclick="toggleCard(this.parentElement)">
       <div class="day-info">
-        <div class="day-name">${day.day || `Day ${i+1}`} ${completionStamp}</div>
+        <div class="day-name">${day.day || day.dayName || 'Today'} ${completionStamp}</div>
         ${day.amSummary ? `<div class="day-am">AM: ${day.amSummary}</div>` : ''}
       </div>
       <div class="day-meta">
@@ -1689,51 +1835,30 @@ function createDayCard(day, i, isHistory) {
   return card;
 }
 
-function markComplete(dayIndex) {
-  if (!currentWeekData) return;
-  currentWeekData.days[dayIndex].completed = true;
-  currentWeekData.days[dayIndex].completedDate = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  renderResults(currentWeekData);
-  // Auto-save if week already saved
-  autoSaveCurrentWeek();
+function markCompleteToday() {
+  if (!currentDaySession) return;
+  currentDaySession.completed = true;
+  currentDaySession.completedDate = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  currentDaySession.completedAt = new Date().toISOString();
+  STORAGE.upsertDayLog(currentDaySession);
+  renderTodaySession(currentDaySession, { skipScroll: true });
+  renderWeekStatus();
 }
 
-function markIncomplete(dayIndex) {
-  if (!currentWeekData) return;
-  currentWeekData.days[dayIndex].completed = false;
-  delete currentWeekData.days[dayIndex].completedDate;
-  renderResults(currentWeekData);
-  autoSaveCurrentWeek();
+function markIncomplete() {
+  if (!currentDaySession) return;
+  currentDaySession.completed = false;
+  delete currentDaySession.completedDate;
+  delete currentDaySession.completedAt;
+  STORAGE.upsertDayLog(currentDaySession);
+  renderTodaySession(currentDaySession, { skipScroll: true });
+  renderWeekStatus();
 }
 
-function saveDayNotes(dayIndex, notes) {
-  if (!currentWeekData) return;
-  currentWeekData.days[dayIndex].userNotes = notes;
-  autoSaveCurrentWeek();
-}
-
-function autoSaveCurrentWeek() {
-  if (!currentWeekData || !currentWeekData._savedId) return;
-  const weeks = STORAGE.weeks();
-  const idx = weeks.findIndex(w => w._savedId === currentWeekData._savedId);
-  if (idx >= 0) {
-    weeks[idx] = currentWeekData;
-    STORAGE.setWeeks(weeks);
-  }
-}
-
-function saveCurrentWeek() {
-  if (!currentWeekData) return;
-  if (!currentWeekData._savedId) {
-    currentWeekData._savedId = Date.now();
-    currentWeekData._savedDate = new Date().toISOString();
-  }
-  STORAGE.saveWeek(currentWeekData);
-  
-  const btn = event.target;
-  const original = btn.textContent;
-  btn.textContent = '✓ SAVED';
-  setTimeout(() => btn.textContent = original, 2000);
+function saveActuallyDid(text) {
+  if (!currentDaySession) return;
+  currentDaySession.actuallyDid = text;
+  STORAGE.upsertDayLog(currentDaySession);
 }
 
 function formatContent(text) {
@@ -1747,26 +1872,22 @@ function toggleCard(card) {
   card.classList.toggle('open');
 }
 
-function copyAll() {
-  if (!currentWeekData) return;
-  let text = 'OUTLAST.AI WEEKLY PROTOCOL\n' + '='.repeat(50) + '\n\n';
-  if (currentWeekData.weekSummary) text += currentWeekData.weekSummary + '\n\n';
-  
-  currentWeekData.days.forEach(day => {
-    text += `\n${'='.repeat(50)}\n${day.day}\n`;
-    if (day.amSummary) text += `AM: ${day.amSummary}\n`;
-    text += `${'='.repeat(50)}\n`;
-    
-    const pm = day.pmSession || {};
-    if (pm.warmup) text += `\nWARMUP:\n${pm.warmup}\n`;
-    if (pm.lifting) text += `\nLIFTING:\n${pm.lifting}\n`;
-    if (pm.cardio) text += `\nCARDIO:\n${pm.cardio}\n`;
-    if (pm.hyrox) text += `\nHYROX:\n${pm.hyrox}\n`;
-    if (pm.finisher) text += `\nFINISHER:\n${pm.finisher}\n`;
-    if (pm.recovery) text += `\nRECOVERY:\n${pm.recovery}\n`;
-    if (day.keyNote) text += `\nKEY NOTE: ${day.keyNote}\n`;
-  });
-  
+function copyToday() {
+  if (!currentDaySession) return;
+  const d = currentDaySession;
+  const pm = d.pmSession || {};
+  let text = `OUTLAST.AI · ${d.day || d.dayName}\n${'='.repeat(50)}\n`;
+  if (d.amSummary) text += `AM: ${d.amSummary}\n`;
+  text += `${'='.repeat(50)}\n`;
+  if (pm.warmup) text += `\nWARMUP:\n${pm.warmup}\n`;
+  if (pm.lifting) text += `\nLIFTING — ${d.splitType || ''}:\n${pm.lifting}\n`;
+  if (pm.cardio) text += `\nCARDIO:\n${pm.cardio}\n`;
+  if (pm.hyrox) text += `\nHYROX:\n${pm.hyrox}\n`;
+  if (pm.finisher) text += `\nFINISHER:\n${pm.finisher}\n`;
+  if (pm.recovery) text += `\nRECOVERY:\n${pm.recovery}\n`;
+  if (d.keyNote) text += `\nKEY NOTE: ${d.keyNote}\n`;
+  if (d.sportsScience) text += `\nSCIENCE: ${d.sportsScience}\n`;
+
   navigator.clipboard.writeText(text).then(() => {
     const btn = event.target;
     const original = btn.textContent;
@@ -1782,64 +1903,68 @@ function showError(msg) {
 }
 
 // ============================================
-// HISTORY
+// HISTORY — day log
 // ============================================
 function renderHistory() {
   const list = document.getElementById('historyList');
-  const weeks = STORAGE.weeks();
-  
-  if (weeks.length === 0) {
+  const log = STORAGE.dayLog();
+
+  if (log.length === 0) {
     list.innerHTML = `
       <div class="empty-state">
         <div class="empty-state-icon">📭</div>
-        <div class="empty-state-title">NO SAVED WEEKS</div>
-        <div class="empty-state-sub">Generate a week and tap Save to keep it here</div>
+        <div class="empty-state-title">NO LOGGED DAYS</div>
+        <div class="empty-state-sub">Generate today's PM and mark it done to build history</div>
       </div>
     `;
     return;
   }
-  
+
   list.innerHTML = '';
-  weeks.forEach((week, idx) => {
-    const date = new Date(week._savedDate || Date.now());
-    const dateStr = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    const completedCount = (week.days || []).filter(d => d.completed).length;
-    const totalDays = (week.days || []).length;
-    
+  log.forEach((d, idx) => {
+    const pm = d.pmSession || {};
+    const badges = (d.badges || []).slice(0, 3).map(b => `<span class="badge badge-${b}">${b.toUpperCase()}</span>`).join('');
+    const summary = pm.lifting?.replace(/\n/g,' / ').slice(0,80) || pm.hyrox?.slice(0,80) || pm.cardio?.slice(0,80) || '';
     const div = document.createElement('div');
     div.className = 'history-week';
-    div.onclick = () => loadHistoryWeek(idx);
+    div.onclick = () => loadHistoryDay(idx);
     div.innerHTML = `
       <div class="history-week-header">
-        <div class="history-week-title">${week.weekPhase || 'Training Week'}</div>
-        <div class="history-week-date">${dateStr}</div>
+        <div class="history-week-title">${d.day || d.dayName} ${d.completed ? '✓' : '○'}</div>
+        <div class="history-week-date">${d.date}</div>
       </div>
-      <div class="history-week-stats">
-        <span><strong>${completedCount}/${totalDays}</strong> completed</span>
-        <span><strong>${week.totalLoad?.toUpperCase() || '-'}</strong> load</span>
-      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">${summary}</div>
+      <div style="margin-top:6px;">${badges}</div>
+      ${d.actuallyDid ? `<div style="margin-top:6px;font-size:11px;color:var(--accent);">📝 ${d.actuallyDid.slice(0,100)}</div>` : ''}
     `;
     list.appendChild(div);
   });
 }
 
-function loadHistoryWeek(idx) {
-  const weeks = STORAGE.weeks();
-  const week = weeks[idx];
-  if (!week) return;
-  
-  currentWeekData = week;
+function loadHistoryDay(idx) {
+  const log = STORAGE.dayLog();
+  const d = log[idx];
+  if (!d) return;
+  currentDaySession = d;
   switchTab('today');
   document.querySelector('[onclick*="today"]').classList.add('active');
-  
   setTimeout(() => {
-    renderResults(week);
+    renderTodaySession(d, { readOnly: d.date !== todayIso() });
     document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
   }, 100);
 }
 
 // Initialize
 loadSettings();
+renderWeekStatus();
+// Restore today's session if already generated
+(function restoreToday() {
+  const existing = STORAGE.getDayLogByDate(todayIso());
+  if (existing && existing.pmSession) {
+    currentDaySession = existing;
+    renderTodaySession(existing, { skipScroll: true });
+  }
+})();
 </script>
 </body>
 </html>
